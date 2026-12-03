@@ -1,5 +1,7 @@
 # PetalTimer
 
+[![build](https://github.com/ImLele69/PetalTimer/actions/workflows/build.yml/badge.svg)](https://github.com/ImLele69/PetalTimer/actions/workflows/build.yml)
+
 A countdown you can put on a table. A rose under a glass bell drops its petals one by one over whatever time
 you give it, 30 seconds or a week, and when the last one falls the rose wilts and your commands run. Event
 starts, season ends, map reset, whatever you need a clock for
