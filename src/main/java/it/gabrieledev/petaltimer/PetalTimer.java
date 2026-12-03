@@ -6,6 +6,8 @@ import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -13,6 +15,8 @@ import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +33,7 @@ public final class PetalTimer extends JavaPlugin implements TabExecutor, Listene
             "create", "start", "pause", "resume", "skip", "reset", "remove", "list", "reload");
 
     private final Map<String, Rose> roses = new LinkedHashMap<>();
+    private File store;
     private int fallTicks;
     private boolean particles;
     private List<String> onPetal;
@@ -38,6 +43,8 @@ public final class PetalTimer extends JavaPlugin implements TabExecutor, Listene
     public void onEnable() {
         saveDefaultConfig();
         readConfig();
+        store = new File(getDataFolder(), "roses.yml");
+        load();
         for (Rose r : roses.values()) {
             World w = Bukkit.getWorld(r.world);
             if (w != null) {
@@ -48,10 +55,12 @@ public final class PetalTimer extends JavaPlugin implements TabExecutor, Listene
         getCommand("rose").setTabCompleter(this);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getScheduler().runTaskTimer(this, this::tick, 1, 1);
+        getServer().getScheduler().runTaskTimer(this, this::save, 20 * 60, 20 * 60);
     }
 
     @Override
     public void onDisable() {
+        save();
         for (Rose r : roses.values()) {
             r.despawn();
         }
@@ -77,6 +86,7 @@ public final class PetalTimer extends JavaPlugin implements TabExecutor, Listene
         for (Rose r : roses.values()) {
             if (r.tick(this, fallTicks)) {
                 runCommands(r, onLastPetal);
+                save();
             }
         }
     }
@@ -201,6 +211,7 @@ public final class PetalTimer extends JavaPlugin implements TabExecutor, Listene
         } catch (IllegalArgumentException e) {
             sender.sendMessage("§c" + e.getMessage());
         }
+        save();
         return true;
     }
 
@@ -270,6 +281,52 @@ public final class PetalTimer extends JavaPlugin implements TabExecutor, Listene
             return (s / 3600) + "h " + (s % 3600 / 60) + "m";
         }
         return (s / 60) + "m " + (s % 60) + "s";
+    }
+
+    private void load() {
+        if (!store.exists()) {
+            return;
+        }
+        YamlConfiguration yml = YamlConfiguration.loadConfiguration(store);
+        long now = System.currentTimeMillis();
+        boolean offline = getConfig().getBoolean("count-offline", true);
+        for (String key : yml.getKeys(false)) {
+            ConfigurationSection s = yml.getConfigurationSection(key);
+            Rose r = new Rose(key, s.getString("world"), s.getDouble("x"), s.getDouble("y"), s.getDouble("z"),
+                    (float) s.getDouble("scale", 1));
+            r.duration = s.getLong("duration");
+            r.elapsed = s.getLong("elapsed");
+            r.running = s.getBoolean("running");
+            r.fallen = Math.min(r.count(), s.getInt("fallen"));
+            // the server was off, time wasn't
+            if (r.running && offline) {
+                r.elapsed += Math.max(0, now - s.getLong("saved-at", now)) / 50;
+            }
+            roses.put(key, r);
+        }
+    }
+
+    private void save() {
+        YamlConfiguration yml = new YamlConfiguration();
+        long now = System.currentTimeMillis();
+        for (Rose r : roses.values()) {
+            ConfigurationSection s = yml.createSection(r.name);
+            s.set("world", r.world);
+            s.set("x", r.x);
+            s.set("y", r.y);
+            s.set("z", r.z);
+            s.set("scale", r.scale);
+            s.set("duration", r.duration);
+            s.set("elapsed", r.elapsed);
+            s.set("running", r.running);
+            s.set("fallen", r.fallen);
+            s.set("saved-at", now);
+        }
+        try {
+            yml.save(store);
+        } catch (IOException e) {
+            getLogger().warning("Can't save roses.yml: " + e.getMessage());
+        }
     }
 
     @Override

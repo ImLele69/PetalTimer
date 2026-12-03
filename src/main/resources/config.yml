@@ -1,5 +1,7 @@
 # seconds a petal takes to fall
 fall-seconds: 3.5
+# count the time the server was off (true) or pause the rose with it (false)
+count-offline: true
 # red dust around the bloom while it still has petals
 particles: true
 
