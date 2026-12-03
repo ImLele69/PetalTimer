@@ -195,6 +195,7 @@ final class Rose {
         falling.add(new Fall(i, ticks));
         World w = petals.get(i).getWorld();
         w.playSound(new Location(w, x, y + 0.7 * scale, z), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.5f, 0.6f);
+        plugin.runCommands(this, plugin.onPetal());
     }
 
     void skip(PetalTimer plugin) {

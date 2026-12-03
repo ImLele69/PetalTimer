@@ -31,6 +31,8 @@ public final class PetalTimer extends JavaPlugin implements TabExecutor, Listene
     private final Map<String, Rose> roses = new LinkedHashMap<>();
     private int fallTicks;
     private boolean particles;
+    private List<String> onPetal;
+    private List<String> onLastPetal;
 
     @Override
     public void onEnable() {
@@ -59,15 +61,36 @@ public final class PetalTimer extends JavaPlugin implements TabExecutor, Listene
         reloadConfig();
         fallTicks = Math.max(4, (int) Math.round(getConfig().getDouble("fall-seconds", 3.5) * 20));
         particles = getConfig().getBoolean("particles", true);
+        onPetal = getConfig().getStringList("on-petal");
+        onLastPetal = getConfig().getStringList("on-last-petal");
     }
 
     boolean particles() {
         return particles;
     }
 
+    List<String> onPetal() {
+        return onPetal;
+    }
+
     private void tick() {
         for (Rose r : roses.values()) {
-            r.tick(this, fallTicks);
+            if (r.tick(this, fallTicks)) {
+                runCommands(r, onLastPetal);
+            }
+        }
+    }
+
+    void runCommands(Rose r, List<String> commands) {
+        World w = Bukkit.getWorld(r.world);
+        for (String c : commands) {
+            String line = c.replace("{rose}", r.name)
+                    .replace("{petals}", String.valueOf(r.count() - r.fallen))
+                    .replace("{world}", w != null ? w.getKey().toString() : r.world)
+                    .replace("{x}", String.valueOf(r.x))
+                    .replace("{y}", String.valueOf(r.y))
+                    .replace("{z}", String.valueOf(r.z));
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), line);
         }
     }
 

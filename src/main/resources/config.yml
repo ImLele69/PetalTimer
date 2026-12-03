@@ -3,3 +3,7 @@ fall-seconds: 3.5
 # red dust around the bloom while it still has petals
 particles: true
 
+# console commands. placeholders: {rose} name, {petals} petals left, {world} {x} {y} {z} where the rose is
+on-petal: []
+on-last-petal:
+  - "execute in {world} positioned {x} {y} {z} run title @a[distance=..40] title {\"text\":\"The last petal has fallen\",\"color\":\"dark_red\"}"
