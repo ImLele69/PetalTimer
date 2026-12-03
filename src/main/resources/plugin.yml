@@ -4,3 +4,11 @@ main: it.gabrieledev.petaltimer.PetalTimer
 api-version: '1.21'
 author: Gabriele Di Lauro
 description: A rose under a glass bell that drops its petals as a countdown.
+commands:
+  rose:
+    description: Manage roses.
+    usage: /rose help
+    permission: petaltimer.admin
+permissions:
+  petaltimer.admin:
+    default: op

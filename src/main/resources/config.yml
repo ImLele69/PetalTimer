@@ -1,0 +1,5 @@
+# seconds a petal takes to fall
+fall-seconds: 3.5
+# red dust around the bloom while it still has petals
+particles: true
+
